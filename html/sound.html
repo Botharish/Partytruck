@@ -1,0 +1,34 @@
+<!DOCTYPE html><html><body style="background:transparent"><script>
+// Firework sounds made in code, no audio files needed
+const ctx = new AudioContext()
+function noise(sec) {
+  const b = ctx.createBuffer(1, ctx.sampleRate * sec, ctx.sampleRate), d = b.getChannelData(0)
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
+  const s = ctx.createBufferSource(); s.buffer = b; return s
+}
+function env(vol, sec) {
+  const g = ctx.createGain(), t = ctx.currentTime
+  g.gain.setValueAtTime(Math.max(vol, 0.0001), t); g.gain.exponentialRampToValueAtTime(0.0001, t + sec)
+  g.connect(ctx.destination); return g
+}
+const play = {
+  launch(v) {
+    const o = ctx.createOscillator(), t = ctx.currentTime
+    o.frequency.setValueAtTime(700, t); o.frequency.exponentialRampToValueAtTime(2600, t + 1.1)
+    o.connect(env(v * 0.10, 1.2)); o.start(); o.stop(t + 1.2)
+    const n = noise(0.5), f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1200
+    n.connect(f); f.connect(env(v * 0.4, 0.5)); n.start()
+  },
+  blast(v) {
+    const n = noise(1.6), f = ctx.createBiquadFilter(), t = ctx.currentTime
+    f.type = 'lowpass'; f.frequency.setValueAtTime(2200, t); f.frequency.exponentialRampToValueAtTime(90, t + 1.2)
+    n.connect(f); f.connect(env(v, 1.5)); n.start()
+    for (let i = 0; i < 22; i++) setTimeout(() => { const c = noise(0.03); c.connect(env(v * 0.25, 0.03)); c.start() }, 250 + Math.random() * 900)
+  },
+  smoke(v) {
+    const n = noise(2.2), f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 2500
+    n.connect(f); f.connect(env(v * 0.25, 2.2)); n.start()
+  },
+}
+addEventListener('message', e => { ctx.resume(); const p = play[e.data.sound]; if (p) p(Math.min(1, Math.max(0, e.data.volume))) })
+</script></body></html>
